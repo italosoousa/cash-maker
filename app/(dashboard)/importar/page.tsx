@@ -7,84 +7,7 @@ import { Upload, FileSpreadsheet, ArrowRight, CreditCard, Landmark, X, Loader2, 
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import type { ImportType } from '@/lib/importar/types'
-
-// ── Dados dos bancos ──────────────────────────────────────────────────────────
-
-interface Bank {
-  id:          string
-  name:        string
-  description: string
-  brand:       string        // cor principal
-  accent:      string        // cor secundária / destaque
-  logo:        string        // caminho da imagem em /public
-}
-
-const BANKS: Bank[] = [
-  {
-    id:          'nubank',
-    name:        'Nubank',
-    description: 'Extrato em CSV',
-    brand:       '#820AD1',
-    accent:      '#B66AE8',
-    logo:        '/banks/nubank.jpg',
-  },
-  {
-    id:          'banco-do-brasil',
-    name:        'Banco do Brasil',
-    description: 'Extrato em CSV / OFX',
-    brand:       '#006BB6',
-    accent:      '#FECE00',
-    logo:        '/banks/banco-do-brasil.png',
-  },
-  {
-    id:          'picpay',
-    name:        'PicPay',
-    description: 'Extrato em CSV',
-    brand:       '#21C25E',
-    accent:      '#16A34A',
-    logo:        '/banks/picpay.png',
-  },
-  {
-    id:          'bradesco',
-    name:        'Bradesco',
-    description: 'Extrato em CSV / OFX',
-    brand:       '#CC092F',
-    accent:      '#F43F5E',
-    logo:        '/banks/bradesco.png',
-  },
-  {
-    id:          'santander',
-    name:        'Santander',
-    description: 'Extrato em CSV / OFX',
-    brand:       '#EC0000',
-    accent:      '#FF4444',
-    logo:        '/banks/santander.png',
-  },
-  {
-    id:          'c6',
-    name:        'C6 Bank',
-    description: 'Extrato em CSV',
-    brand:       '#1A1A1A',
-    accent:      '#F5B100',
-    logo:        '/banks/c6.png',
-  },
-  {
-    id:          'caixa',
-    name:        'Caixa Econômica',
-    description: 'Extrato em CSV / OFX',
-    brand:       '#0070AE',
-    accent:      '#F37100',
-    logo:        '/banks/caixa.jpg',
-  },
-  {
-    id:          'inter',
-    name:        'Banco Inter',
-    description: 'Extrato em CSV / OFX',
-    brand:       '#FF7A00',
-    accent:      '#FF9E40',
-    logo:        '/banks/inter.jpeg',
-  },
-]
+import { BANKS } from '@/lib/importar/banks.config'
 
 // ── Step indicator ────────────────────────────────────────────────────────────
 
@@ -115,7 +38,7 @@ export default function ImportarPage() {
 
   const selectedBank = BANKS.find(b => b.id === bankId)
   const step = !bankId ? 1 : !importType ? 2 : 3
-  const canAnalyze = !!bankId && !!importType && !!file && !uploading
+  const canAnalyze = !!bankId && !!importType && !!file && !uploading && selectedBank?.available === true
 
   function handleFile(f: File) {
     if (!f.name.endsWith('.csv')) { setError('Apenas arquivos .csv são aceitos'); return }
@@ -200,14 +123,20 @@ export default function ImportarPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {BANKS.map(bank => {
             const isSel = bankId === bank.id
+            const isAvailable = bank.available
             return (
               <button
                 key={bank.id}
                 type="button"
-                onClick={() => { setBankId(isSel ? null : bank.id); setFile(null); setError(null) }}
+                onClick={() => {
+                  if (!isAvailable) { toast.info('Este banco estará disponível em breve'); return }
+                  setBankId(isSel ? null : bank.id); setFile(null); setError(null)
+                }}
                 className={cn(
                   'group relative flex flex-col items-center gap-3 px-4 py-5 rounded-2xl border transition-all duration-200',
-                  isSel ? 'scale-[1.02] shadow-lg' : 'bg-white/50 border-[var(--gray-300)] hover:bg-white/80 hover:shadow-md'
+                  !isAvailable
+                    ? 'opacity-50 cursor-not-allowed bg-white/50 border-[var(--gray-300)]'
+                    : isSel ? 'scale-[1.02] shadow-lg' : 'bg-white/50 border-[var(--gray-300)] hover:bg-white/80 hover:shadow-md'
                 )}
                 style={isSel ? {
                   background:  bank.brand + '10',
@@ -215,12 +144,20 @@ export default function ImportarPage() {
                   boxShadow:   `0 8px 32px ${bank.brand}22, inset 0 1px 0 rgba(255,255,255,0.8)`,
                 } : {}}
               >
+                {!isAvailable && (
+                  <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full bg-[var(--gray-900)] text-white text-[10px] font-bold">
+                    Em breve
+                  </div>
+                )}
                 {isSel && (
                   <div className="absolute top-2.5 right-2.5 w-4 h-4 rounded-full flex items-center justify-center" style={{ background: bank.brand }}>
                     <svg viewBox="0 0 12 12" className="w-2.5 h-2.5"><path d="M2 6L5 9L10 3" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"/></svg>
                   </div>
                 )}
-                <div className="relative w-14 h-14 rounded-2xl overflow-hidden shadow-sm transition-transform duration-200 group-hover:scale-105"
+                <div className={cn(
+                  'relative w-14 h-14 rounded-2xl overflow-hidden shadow-sm transition-transform duration-200',
+                  isAvailable && 'group-hover:scale-105'
+                )}
                   style={isSel ? { boxShadow: `0 4px 16px ${bank.brand}44` } : {}}>
                   <Image src={bank.logo} alt={bank.name} fill className="object-cover" />
                 </div>

@@ -373,11 +373,11 @@ RESEND_API_KEY=""         # e-mail transacional (futuro)
 ```
 
 <!-- SPECKIT START -->
-Feature em desenvolvimento: **Saving Plan Snapshots — Evolução Real**
-(branch `001-saving-plan-snapshots`). Para contexto detalhado de
-tecnologias, estrutura de arquivos, contratos de API e comandos de
+Feature em desenvolvimento: **Status de Disponibilidade dos Bancos na
+Importação** (branch `002-bank-availability-status`). Para contexto
+detalhado de tecnologias, estrutura de arquivos, contratos e comandos de
 validação desta feature, leia o plano em
-[specs/001-saving-plan-snapshots/plan.md](specs/001-saving-plan-snapshots/plan.md)
+[specs/002-bank-availability-status/plan.md](specs/002-bank-availability-status/plan.md)
 (e os artefatos relacionados: `research.md`, `data-model.md`,
 `contracts/`, `quickstart.md` na mesma pasta).
 <!-- SPECKIT END -->
