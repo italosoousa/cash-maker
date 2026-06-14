@@ -3,9 +3,9 @@
 import { useState, useEffect, useCallback } from 'react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, Legend,
+  Tooltip, ResponsiveContainer,
 } from 'recharts'
-import { TrendingDown, ArrowRight, Tag, Receipt, Search } from 'lucide-react'
+import { ArrowRight, Tag, Receipt, Search } from 'lucide-react'
 import Link from 'next/link'
 import * as LucideIcons from 'lucide-react'
 import { CurrencyDisplay } from '@/components/shared/currency-display'
@@ -98,7 +98,7 @@ interface Props {
 }
 
 export function DashboardFatura({
-  period, summary, monthlyData, transactions, loading, importFrom,
+  summary, monthlyData, transactions, loading, importFrom,
 }: Props) {
   const [banks,         setBanks]         = useState<BankData[]>([])
   const [banksLoading,  setBanksLoading]  = useState(true)

@@ -373,11 +373,14 @@ RESEND_API_KEY=""         # e-mail transacional (futuro)
 ```
 
 <!-- SPECKIT START -->
-Feature em desenvolvimento: **Status de Disponibilidade dos Bancos na
-Importação** (branch `002-bank-availability-status`). Para contexto
-detalhado de tecnologias, estrutura de arquivos, contratos e comandos de
-validação desta feature, leia o plano em
-[specs/002-bank-availability-status/plan.md](specs/002-bank-availability-status/plan.md)
+Feature em desenvolvimento: **Múltiplas Contas Financeiras e Patrimônio
+Líquido (Net Worth)** — CRUD de contas (corrente, poupança, cartão de
+crédito, carteira, investimento), saldo por conta calculado em tempo real,
+transferências internas (`type: TRANSFER`) e visão consolidada de patrimônio
+líquido com gráfico de evolução mensal (`007-accounts-net-worth`). Para
+contexto detalhado de tecnologias, estrutura de arquivos, contratos e
+comandos de validação desta feature, leia o plano em
+[specs/007-accounts-net-worth/plan.md](specs/007-accounts-net-worth/plan.md)
 (e os artefatos relacionados: `research.md`, `data-model.md`,
 `contracts/`, `quickstart.md` na mesma pasta).
 <!-- SPECKIT END -->

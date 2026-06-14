@@ -20,6 +20,8 @@ import {
   Search,
   X,
   PiggyBank,
+  Wallet,
+  Landmark,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -53,10 +55,12 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { href: '/dashboard',      label: 'Dashboard',      icon: LayoutDashboard },
+  { href: '/accounts',       label: 'Contas',         icon: Landmark },
   { href: '/transactions',   label: 'Transações',     icon: List },
   { href: '/categories',     label: 'Categorias',     icon: Tag },
   { href: '/fixed-expenses', label: 'Gastos Fixos',   icon: RefreshCw },
   { href: '/saving-plans',   label: 'Poupança',       icon: PiggyBank },
+  { href: '/budget',         label: 'Orçamento',      icon: Wallet },
   { href: '/importar',       label: 'Importar',       icon: Upload },
   { href: '/reports',        label: 'Relatórios',     icon: BarChart3, soon: true },
 ]
@@ -176,7 +180,7 @@ interface SidebarProps {
   userEmail: string
 }
 
-export function Sidebar({ userName, userEmail }: SidebarProps) {
+export function Sidebar({ userName }: SidebarProps) {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
 

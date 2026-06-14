@@ -4,7 +4,7 @@ import type { TransactionInput, TransactionFilters } from '@/lib/validations/tra
 
 export const transactionRepository = {
   async findAllByUser(userId: string, filters: TransactionFilters) {
-    const { type, categoryId, source, search, startDate, endDate, page, limit } = filters
+    const { type, categoryId, accountId, source, search, startDate, endDate, page, limit } = filters
     const skip = (page - 1) * limit
 
     const where: Prisma.TransactionWhereInput = {
@@ -12,6 +12,7 @@ export const transactionRepository = {
       deletedAt: null,
       ...(type && type !== 'ALL' && { type }),
       ...(categoryId && { categoryId }),
+      ...(accountId  && { OR: [{ accountId }, { toAccountId: accountId }] }),
       ...(source     && { source }),
       ...(search     && { description: { contains: search, mode: 'insensitive' } }),
       ...(startDate || endDate
@@ -27,7 +28,11 @@ export const transactionRepository = {
     const [items, total, aggr] = await Promise.all([
       prisma.transaction.findMany({
         where,
-        include: { category: { select: { id: true, name: true, icon: true, color: true } } },
+        include: {
+          category:   { select: { id: true, name: true, icon: true, color: true } },
+          account:    { select: { id: true, name: true, type: true, color: true } },
+          toAccount:  { select: { id: true, name: true, type: true, color: true } },
+        },
         orderBy: { date: 'desc' },
         skip,
         take: limit,
@@ -50,22 +55,34 @@ export const transactionRepository = {
   findById(id: string, userId: string) {
     return prisma.transaction.findFirst({
       where: { id, userId, deletedAt: null },
-      include: { category: true },
+      include: {
+        category:  true,
+        account:   { select: { id: true, name: true, type: true, color: true } },
+        toAccount: { select: { id: true, name: true, type: true, color: true } },
+      },
     })
   },
 
-  create(data: TransactionInput & { userId: string }) {
+  create(data: Omit<TransactionInput, 'categoryId'> & { userId: string; categoryId?: string | null }) {
     return prisma.transaction.create({
       data: { ...data, date: new Date(data.date) },
-      include: { category: true },
+      include: {
+        category:  true,
+        account:   { select: { id: true, name: true, type: true, color: true } },
+        toAccount: { select: { id: true, name: true, type: true, color: true } },
+      },
     })
   },
 
-  update(id: string, userId: string, data: Partial<TransactionInput>) {
+  update(id: string, userId: string, data: Omit<Partial<TransactionInput>, 'categoryId'> & { categoryId?: string | null }) {
     return prisma.transaction.update({
       where: { id, userId },
       data:  { ...data, ...(data.date && { date: new Date(data.date) }) },
-      include: { category: true },
+      include: {
+        category:  true,
+        account:   { select: { id: true, name: true, type: true, color: true } },
+        toAccount: { select: { id: true, name: true, type: true, color: true } },
+      },
     })
   },
 

@@ -54,3 +54,31 @@ export function percentageChange(current: number, previous: number): number {
   if (previous === 0) return current > 0 ? 100 : 0
   return ((current - previous) / Math.abs(previous)) * 100
 }
+
+export function currentMonthYearBRT(now: Date = new Date()): { month: number; year: number } {
+  const [year, month] = now
+    .toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+    .split('-')
+    .map(Number)
+  return { month, year }
+}
+
+export function getPreviousMonthYear(month: number, year: number): { month: number; year: number } {
+  return month === 1 ? { month: 12, year: year - 1 } : { month: month - 1, year }
+}
+
+export function getPeriodRangeUTC(month: number, year: number): { start: Date; end: Date } {
+  const start = new Date(Date.UTC(year, month - 1, 1, 3, 0, 0))
+  const nextMonth = month === 12 ? 1 : month + 1
+  const nextYear  = month === 12 ? year + 1 : year
+  const end = new Date(Date.UTC(nextYear, nextMonth - 1, 1, 3, 0, 0))
+  return { start, end }
+}
+
+export function monthLabelBRT(month: number, year: number): string {
+  const label = new Date(Date.UTC(year, month - 1, 1, 12, 0, 0))
+    .toLocaleDateString('pt-BR', { month: 'short', timeZone: 'America/Sao_Paulo' })
+    .replace('.', '')
+  const cap = label.charAt(0).toUpperCase() + label.slice(1)
+  return `${cap}/${String(year).slice(-2)}`
+}

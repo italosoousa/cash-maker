@@ -124,16 +124,17 @@ export const dashboardService = {
       _sum:  { amount: true },
     })
 
-    if (rows.length === 0) return []
+    const validRows = rows.filter((r): r is typeof r & { categoryId: string } => r.categoryId !== null)
+    if (validRows.length === 0) return []
 
-    const total = rows.reduce((s, r) => s + Number(r._sum.amount ?? 0), 0)
+    const total = validRows.reduce((s, r) => s + Number(r._sum.amount ?? 0), 0)
 
     const cats = await prisma.category.findMany({
-      where: { id: { in: rows.map(r => r.categoryId) } },
+      where: { id: { in: validRows.map(r => r.categoryId) } },
       select: { id: true, name: true, icon: true, color: true },
     })
 
-    return rows.map(r => {
+    return validRows.map(r => {
       const cat  = cats.find(c => c.id === r.categoryId)
       const amt  = Number(r._sum.amount ?? 0)
       return {

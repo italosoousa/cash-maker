@@ -1,6 +1,7 @@
 import { NextResponse }              from 'next/server'
 import { fixedExpenseService }       from '@/services/fixed-expense.service'
 import { savingPlanSnapshotService } from '@/services/saving-plan-snapshot.service'
+import { netWorthSnapshotService }   from '@/services/net-worth-snapshot.service'
 
 /**
  * POST /api/cron/fixed-expenses
@@ -30,7 +31,11 @@ export async function POST(request: Request) {
     const now = new Date()
     const day = Number(now.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }).split('-')[2])
 
-    const data: { fixedExpenses: typeof result; savingPlanSnapshots?: Awaited<ReturnType<typeof savingPlanSnapshotService.runMonthlySnapshot>> } = {
+    const data: {
+      fixedExpenses: typeof result
+      savingPlanSnapshots?: Awaited<ReturnType<typeof savingPlanSnapshotService.runMonthlySnapshot>>
+      netWorthSnapshots?: Awaited<ReturnType<typeof netWorthSnapshotService.runMonthlySnapshot>>
+    } = {
       fixedExpenses: result,
     }
 
@@ -43,6 +48,15 @@ export async function POST(request: Request) {
       )
 
       data.savingPlanSnapshots = snapshotResult
+
+      const netWorthResult = await netWorthSnapshotService.runMonthlySnapshot(now)
+
+      console.log(
+        `[cron/fixed-expenses] net-worth-snapshots processed=${netWorthResult.processed} total=${netWorthResult.total}`,
+        netWorthResult.errors.length ? `errors=${JSON.stringify(netWorthResult.errors)}` : '',
+      )
+
+      data.netWorthSnapshots = netWorthResult
     }
 
     return NextResponse.json({ data })

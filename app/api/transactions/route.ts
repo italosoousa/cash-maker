@@ -26,8 +26,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const tx = await transactionService.create(session.user.id, parsed.data)
-    return NextResponse.json({ data: tx }, { status: 201 })
+    const { transaction, budgetAlert } = await transactionService.create(session.user.id, parsed.data)
+    return NextResponse.json({ data: transaction, budgetAlert }, { status: 201 })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Erro interno'
     return NextResponse.json({ error: message }, { status: 500 })

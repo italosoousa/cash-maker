@@ -1,10 +1,10 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef, Suspense } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   Plus, Filter, ChevronLeft, ChevronRight,
-  TrendingUp, TrendingDown, Wallet, Search, X, Download,
+  TrendingUp, TrendingDown, Wallet, Search, X,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { TransactionForm } from '@/components/transactions/transaction-form'
 import { TransactionRow }  from '@/components/transactions/transaction-row'
-import type { TransactionData, CategoryData } from '@/types'
+import type { TransactionData, CategoryData, AccountData } from '@/types'
 
 // ── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -85,10 +85,13 @@ const SOURCE_LABELS: Record<Exclude<TxSource, ''>, string> = {
 // ── Componente principal ──────────────────────────────────────────────────────
 
 function TransactionsPageInner() {
+  const router = useRouter()
   const searchParams = useSearchParams()
+  const accountId = searchParams.get('accountId') ?? ''
   const [data, setData]             = useState<PaginatedResult | null>(null)
   const [loading, setLoading]       = useState(true)
   const [categories, setCategories] = useState<CategoryData[]>([])
+  const [accounts, setAccounts]     = useState<AccountData[]>([])
   const [formOpen, setFormOpen]     = useState(false)
   const [editing, setEditing]       = useState<TransactionData | null>(null)
   const [deleting, setDeleting]     = useState<TransactionData | null>(null)
@@ -111,6 +114,7 @@ function TransactionsPageInner() {
 
   useEffect(() => {
     fetch('/api/categories').then(r => r.json()).then(j => setCategories(j.data ?? []))
+    fetch('/api/accounts').then(r => r.json()).then(j => setAccounts(j.data?.accounts ?? []))
   }, [])
 
   useEffect(() => {
@@ -132,6 +136,7 @@ function TransactionsPageInner() {
       if (debouncedSearch)  params.set('search', debouncedSearch)
       if (startDate)        params.set('startDate', toISO(startDate))
       if (endDate)          params.set('endDate',   toISO(endDate, true))
+      if (accountId)        params.set('accountId', accountId)
 
       const res  = await fetch(`/api/transactions?${params}`)
       const json = await res.json()
@@ -139,7 +144,7 @@ function TransactionsPageInner() {
     } finally {
       setLoading(false)
     }
-  }, [type, categoryId, source, debouncedSearch, startDate, endDate, page])
+  }, [type, categoryId, source, debouncedSearch, startDate, endDate, page, accountId])
 
   useEffect(() => { load() }, [load])
 
@@ -216,6 +221,13 @@ function TransactionsPageInner() {
     label: `"${debouncedSearch}"`,
     onRemove: () => { setSearch(''); setDebouncedSearch(''); setPage(1) },
   })
+  if (accountId) {
+    const acc = accounts.find(a => a.id === accountId)
+    activeChips.push({
+      label: `Filtrando por conta: ${acc?.name ?? '...'}`,
+      onRemove: () => router.push('/transactions'),
+    })
+  }
 
   const hasFilters = activeChips.length > 0
   const items = data?.items ?? []
@@ -511,6 +523,7 @@ function TransactionsPageInner() {
               <TransactionRow
                 key={tx.id}
                 transaction={tx}
+                viewAccountId={accountId || undefined}
                 onEdit={() => openEdit(tx)}
                 onDelete={() => setDeleting(tx)}
               />

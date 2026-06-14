@@ -70,7 +70,7 @@ function KpiCard({
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export function CategoryInsights({ breakdown, kpis, period, loading }: CategoryInsightsProps) {
+export function CategoryInsights({ breakdown, kpis, loading }: CategoryInsightsProps) {
   const donutData  = breakdown.slice(0, 8)
 
   // Month name for subtitle

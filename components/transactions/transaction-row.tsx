@@ -1,6 +1,6 @@
 'use client'
 
-import { Pencil, Trash2, RotateCcw } from 'lucide-react'
+import { Pencil, Trash2, RotateCcw, ArrowLeftRight } from 'lucide-react'
 import * as LucideIcons from 'lucide-react'
 import { formatDate } from '@/lib/utils'
 import type { TransactionData } from '@/types'
@@ -10,45 +10,55 @@ function getLucideIcon(name: string): React.ElementType {
   return (LucideIcons as unknown as Record<string, React.ElementType>)[pascal] ?? LucideIcons.Tag
 }
 
-function formatAmount(amount: number, type: 'INCOME' | 'EXPENSE') {
+function formatAmount(amount: number, type: 'INCOME' | 'EXPENSE' | 'TRANSFER') {
   const fmt = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  return (type === 'INCOME' ? '+' : '-') + ' R$ ' + fmt.format(amount)
+  const sign = type === 'INCOME' ? '+ ' : type === 'EXPENSE' ? '- ' : ''
+  return sign + 'R$ ' + fmt.format(amount)
 }
 
 interface TransactionRowProps {
   transaction: TransactionData
+  viewAccountId?: string
   onEdit:   () => void
   onDelete: () => void
 }
 
-export function TransactionRow({ transaction, onEdit, onDelete }: TransactionRowProps) {
-  const { type, amount, description, date, category, deletedAt } = transaction
-  const isDeleted = !!deletedAt
-  const isIncome  = type === 'INCOME'
-  const Icon      = category ? getLucideIcon(category.icon) : LucideIcons.Tag
+export function TransactionRow({ transaction, viewAccountId, onEdit, onDelete }: TransactionRowProps) {
+  const { type, amount, description, date, category, deletedAt, account, toAccount, toAccountId } = transaction
+  const isDeleted  = !!deletedAt
+  const isTransfer = type === 'TRANSFER'
+  const isIncome   = type === 'INCOME'
+  const isInverted = isTransfer && !!viewAccountId && toAccountId === viewAccountId
+  const Icon       = isTransfer ? ArrowLeftRight : category ? getLucideIcon(category.icon) : LucideIcons.Tag
+
+  const transferLabel = isInverted
+    ? `${toAccount?.name ?? '?'} ← ${account?.name ?? '?'}`
+    : `Transferência: ${account?.name ?? '?'} → ${toAccount?.name ?? '?'}`
 
   return (
     <div className={`flex items-center gap-3 py-3 px-4 rounded-xl group transition-all
       ${isDeleted ? 'opacity-45' : 'hover:bg-[var(--gray-100)]'}`}>
 
-      {/* Ícone da categoria */}
+      {/* Ícone da categoria / transferência */}
       <div
         className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-        style={category
-          ? { background: category.color + '22', border: `1.5px solid ${category.color}` }
-          : { background: 'var(--gray-100)', border: '1.5px solid var(--gray-300)' }
+        style={isTransfer
+          ? { background: 'rgba(123,159,199,0.13)', border: '1.5px solid var(--status-info)' }
+          : category
+            ? { background: category.color + '22', border: `1.5px solid ${category.color}` }
+            : { background: 'var(--gray-100)', border: '1.5px solid var(--gray-300)' }
         }
       >
-        <Icon size={16} style={{ color: category?.color ?? 'var(--gray-500)' }} />
+        <Icon size={16} style={{ color: isTransfer ? 'var(--status-info)' : category?.color ?? 'var(--gray-500)' }} />
       </div>
 
-      {/* Descrição + categoria + data */}
+      {/* Descrição + categoria/conta + data */}
       <div className="flex-1 min-w-0">
         <p className={`text-sm font-medium truncate ${isDeleted ? 'line-through text-[var(--gray-500)]' : 'text-[var(--gray-900)]'}`}>
-          {description}
+          {isTransfer ? transferLabel : description}
         </p>
         <p className="text-xs text-[var(--gray-500)] mt-0.5 truncate">
-          {category?.name} · {formatDate(date)}
+          {isTransfer ? `${description} · ` : `${category?.name} · `}{formatDate(date)}
         </p>
       </div>
 
@@ -62,7 +72,7 @@ export function TransactionRow({ transaction, onEdit, onDelete }: TransactionRow
 
         {/* Valor */}
         <span className={`font-[var(--font-mono)] font-bold text-sm tabular-nums
-          ${isIncome ? 'text-[var(--status-income)]' : 'text-[var(--status-expense)]'}`}>
+          ${isTransfer ? 'text-[var(--status-info)]' : isIncome ? 'text-[var(--status-income)]' : 'text-[var(--status-expense)]'}`}>
           {formatAmount(Number(amount), type)}
         </span>
 

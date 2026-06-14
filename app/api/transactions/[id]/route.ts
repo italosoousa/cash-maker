@@ -17,8 +17,8 @@ export async function PATCH(request: Request, { params }: Params) {
   }
 
   try {
-    const tx = await transactionService.update(session.user.id, id, parsed.data)
-    return NextResponse.json({ data: tx })
+    const { transaction, budgetAlert } = await transactionService.update(session.user.id, id, parsed.data)
+    return NextResponse.json({ data: transaction, budgetAlert })
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Erro interno'
     return NextResponse.json({ error: message }, { status: message.includes('não encontrada') ? 404 : 500 })
