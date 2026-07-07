@@ -1,41 +1,23 @@
 import { NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
 import { updateTransactionSchema } from '@/lib/validations/transaction'
 import { transactionService } from '@/services/transaction.service'
+import { handleRoute, requireUserId, parseBody, ok } from '@/lib/api'
 
 type Params = { params: Promise<{ id: string }> }
 
-export async function PATCH(request: Request, { params }: Params) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-
+export const PATCH = handleRoute(async (request: Request, { params }: Params) => {
+  const userId = await requireUserId()
   const { id } = await params
-  const body   = await request.json()
-  const parsed = updateTransactionSchema.safeParse(body)
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 })
-  }
+  const data = await parseBody(request, updateTransactionSchema)
 
-  try {
-    const { transaction, budgetAlert } = await transactionService.update(session.user.id, id, parsed.data)
-    return NextResponse.json({ data: transaction, budgetAlert })
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Erro interno'
-    return NextResponse.json({ error: message }, { status: message.includes('não encontrada') ? 404 : 500 })
-  }
-}
+  const { transaction, budgetAlert } = await transactionService.update(userId, id, data)
+  return NextResponse.json({ data: transaction, budgetAlert })
+})
 
-export async function DELETE(_: Request, { params }: Params) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-
+export const DELETE = handleRoute(async (_: Request, { params }: Params) => {
+  const userId = await requireUserId()
   const { id } = await params
 
-  try {
-    await transactionService.delete(session.user.id, id)
-    return NextResponse.json({ data: { success: true } })
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Erro interno'
-    return NextResponse.json({ error: message }, { status: message.includes('não encontrada') ? 404 : 500 })
-  }
-}
+  await transactionService.delete(userId, id)
+  return ok({ success: true })
+})

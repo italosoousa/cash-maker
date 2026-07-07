@@ -265,4 +265,24 @@ export const dashboardService = {
       },
     }
   },
+
+  /** Resumo por banco das transações importadas (Cartão de Crédito / Extrato). */
+  async getBanksSummary(userId: string, importFrom?: string | null) {
+    const grouped = await prisma.transaction.groupBy({
+      by:     ['bank'],
+      where:  { userId, deletedAt: null, source: 'IMPORT', ...(importFrom ? { importFrom } : {}) },
+      _sum:   { amount: true },
+      _count: { id: true },
+      _max:   { date: true },
+    })
+
+    return grouped
+      .filter(r => r.bank !== null)
+      .map(r => ({
+        bank:             r.bank!,
+        totalAmount:      Number(r._sum.amount ?? 0),
+        transactionCount: r._count.id,
+        lastDate:         r._max.date?.toISOString().slice(0, 10) ?? null,
+      }))
+  },
 }

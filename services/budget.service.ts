@@ -1,6 +1,7 @@
 import { budgetRepository } from '@/repositories/budget.repository'
 import { categoryRepository } from '@/repositories/category.repository'
 import { getPreviousMonthYear } from '@/lib/utils'
+import { NotFound } from '@/lib/errors'
 import type { BudgetAlert, BudgetOverviewResponse, BudgetReplicateResult, BudgetStatus, BudgetUpsertInput } from '@/types'
 
 function budgetStatus(percentage: number): BudgetStatus {
@@ -88,7 +89,7 @@ export const budgetService = {
 
   async upsert(userId: string, data: BudgetUpsertInput) {
     const category = await categoryRepository.findById(data.categoryId, userId)
-    if (!category) throw new Error('Categoria não encontrada')
+    if (!category) throw NotFound('Categoria não encontrada')
 
     const budget = await budgetRepository.upsert(userId, data.categoryId, data.amount, data.month, data.year)
 
@@ -122,7 +123,7 @@ export const budgetService = {
 
   async delete(userId: string, id: string) {
     const budget = await budgetRepository.findById(id, userId)
-    if (!budget) throw new Error('Orçamento não encontrado')
+    if (!budget) throw NotFound('Orçamento não encontrado')
 
     await budgetRepository.delete(id, userId)
     return { id }

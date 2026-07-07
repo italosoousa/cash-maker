@@ -3,6 +3,7 @@ import { categoryRepository }    from '@/repositories/category.repository'
 import { budgetService }         from '@/services/budget.service'
 import { accountService }        from '@/services/account.service'
 import { currentMonthYearBRT }   from '@/lib/utils'
+import { NotFound }              from '@/lib/errors'
 import type { TransactionInput, TransactionFilters } from '@/lib/validations/transaction'
 import type { BudgetAlert } from '@/types'
 
@@ -39,7 +40,7 @@ export const transactionService = {
 
   async update(userId: string, id: string, data: Partial<TransactionInput>) {
     const tx = await transactionRepository.findById(id, userId)
-    if (!tx) throw new Error('Transação não encontrada')
+    if (!tx) throw NotFound('Transação não encontrada')
 
     if (data.type === 'TRANSFER') {
       await accountService.assertAccountsBelongToUser(userId, [data.accountId, data.toAccountId])
@@ -55,7 +56,7 @@ export const transactionService = {
 
   async delete(userId: string, id: string) {
     const tx = await transactionRepository.findById(id, userId)
-    if (!tx) throw new Error('Transação não encontrada')
+    if (!tx) throw NotFound('Transação não encontrada')
     return transactionRepository.softDelete(id, userId)  // RN02 — soft delete
   },
 

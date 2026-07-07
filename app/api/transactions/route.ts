@@ -1,35 +1,24 @@
 import { NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
 import { transactionSchema, transactionFiltersSchema } from '@/lib/validations/transaction'
 import { transactionService } from '@/services/transaction.service'
+import { handleRoute, requireUserId, parseBody } from '@/lib/api'
+import { BadRequest } from '@/lib/errors'
 
-export async function GET(request: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+export const GET = handleRoute(async (request: Request) => {
+  const userId = await requireUserId()
 
   const { searchParams } = new URL(request.url)
-  const raw = Object.fromEntries(searchParams)
-  const filters = transactionFiltersSchema.parse(raw)
+  const parsed = transactionFiltersSchema.safeParse(Object.fromEntries(searchParams))
+  if (!parsed.success) throw BadRequest(parsed.error.errors[0]?.message ?? 'Filtros inválidos')
 
-  const result = await transactionService.getAll(session.user.id, filters)
+  const result = await transactionService.getAll(userId, parsed.data)
   return NextResponse.json({ data: result })
-}
+})
 
-export async function POST(request: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+export const POST = handleRoute(async (request: Request) => {
+  const userId = await requireUserId()
+  const data = await parseBody(request, transactionSchema)
 
-  const body   = await request.json()
-  const parsed = transactionSchema.safeParse(body)
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 })
-  }
-
-  try {
-    const { transaction, budgetAlert } = await transactionService.create(session.user.id, parsed.data)
-    return NextResponse.json({ data: transaction, budgetAlert }, { status: 201 })
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Erro interno'
-    return NextResponse.json({ error: message }, { status: 500 })
-  }
-}
+  const { transaction, budgetAlert } = await transactionService.create(userId, data)
+  return NextResponse.json({ data: transaction, budgetAlert }, { status: 201 })
+})

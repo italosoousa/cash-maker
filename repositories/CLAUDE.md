@@ -12,6 +12,8 @@ Prisma queries live here. No business logic — only data access.
 - `transaction.repository.ts` — findMany (with filters), findById, create, update, softDelete, getBalance, getPaginated
 - `category.repository.ts` — findAll, findById, create, update, delete, hasTransactions
 - `saving-plan-snapshot.repository.ts` — findHistory (ordered by year/month ASC), upsertForMonth (unique `[savingPlanId, month, year]`), findActiveSavingPlans
+- `profile.repository.ts` — findWithStats (user + `_count`), updateName, findPasswordHash, updatePassword
+- `import.repository.ts` — findUserCategories, findOwnedCategoryIds, createMany (bulk insert em `$transaction`, RN07)
 
 ## Naming convention
 ```ts

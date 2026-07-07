@@ -1,19 +1,16 @@
-import { NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
 import { reportTrendQuerySchema } from '@/lib/validations/report'
 import { reportService } from '@/services/report.service'
+import { handleRoute, requireUserId, ok } from '@/lib/api'
+import { BadRequest } from '@/lib/errors'
 
-export async function GET(request: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+export const GET = handleRoute(async (request: Request) => {
+  const userId = await requireUserId()
 
   const { searchParams } = new URL(request.url)
   const parsed = reportTrendQuerySchema.safeParse({
     months: searchParams.get('months') ?? undefined,
   })
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
+  if (!parsed.success) throw BadRequest(parsed.error.errors[0]?.message ?? 'Parâmetros inválidos')
 
-  const data = await reportService.getTrend(session.user.id, parsed.data.months)
-
-  return NextResponse.json({ data })
-}
+  return ok(await reportService.getTrend(userId, parsed.data.months))
+})

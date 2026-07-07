@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import type { Decimal } from '@prisma/client/runtime/library'
 import { monthYearBRT } from '@/services/saving-plan-snapshot.service'
+import { NotFound } from '@/lib/errors'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -144,7 +145,7 @@ export const savingPlanService = {
 
   async update(userId: string, id: string, data: UpdateSavingPlanInput): Promise<SavingPlanData> {
     const existing = await prisma.savingPlan.findFirst({ where: { id, userId, deletedAt: null } })
-    if (!existing) throw new Error('Plano não encontrado')
+    if (!existing) throw NotFound('Plano não encontrado')
 
     const updateData = {
       ...(data.name          !== undefined && { name:          data.name }),
@@ -176,7 +177,7 @@ export const savingPlanService = {
 
   async delete(userId: string, id: string): Promise<void> {
     const existing = await prisma.savingPlan.findFirst({ where: { id, userId, deletedAt: null } })
-    if (!existing) throw new Error('Plano não encontrado')
+    if (!existing) throw NotFound('Plano não encontrado')
     await prisma.savingPlan.update({
       where: { id },
       data:  { deletedAt: new Date() },

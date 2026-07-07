@@ -1,18 +1,10 @@
-import { NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
 import { savingPlanSnapshotService } from '@/services/saving-plan-snapshot.service'
+import { handleRoute, requireUserId, ok } from '@/lib/api'
 
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+type Params = { params: Promise<{ id: string }> }
 
+export const GET = handleRoute(async (_: Request, { params }: Params) => {
+  const userId = await requireUserId()
   const { id } = await params
-
-  try {
-    const snapshots = await savingPlanSnapshotService.listHistory(session.user.id, id)
-    return NextResponse.json({ data: snapshots })
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Erro ao buscar histórico'
-    return NextResponse.json({ error: msg }, { status: 404 })
-  }
-}
+  return ok(await savingPlanSnapshotService.listHistory(userId, id))
+})

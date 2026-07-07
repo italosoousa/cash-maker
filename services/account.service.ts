@@ -1,6 +1,7 @@
 import { accountRepository, type AccountBalanceParts } from '@/repositories/account.repository'
 import type { AccountInput, AccountUpdateInput } from '@/lib/validations/account'
 import type { AccountData, NetWorthSummary } from '@/types'
+import { NotFound, Conflict } from '@/lib/errors'
 
 function computeBalance(base: number, parts: AccountBalanceParts) {
   return base + parts.income - parts.expense - parts.transferOut + parts.transferIn
@@ -61,16 +62,16 @@ export const accountService = {
 
   async update(userId: string, id: string, data: AccountUpdateInput) {
     const account = await accountRepository.findById(id, userId)
-    if (!account) throw new Error('Conta não encontrada')
+    if (!account) throw NotFound('Conta não encontrada')
     return accountRepository.update(id, userId, data)
   },
 
   async delete(userId: string, id: string) {
     const account = await accountRepository.findById(id, userId)
-    if (!account) throw new Error('Conta não encontrada')
+    if (!account) throw NotFound('Conta não encontrada')
 
     const count = await accountRepository.countTransactions(id, userId)
-    if (count > 0) throw new Error('Conta possui transações vinculadas. Desative-a em vez de excluir.')
+    if (count > 0) throw Conflict('Conta possui transações vinculadas. Desative-a em vez de excluir.')
 
     return accountRepository.delete(id, userId)
   },
@@ -83,7 +84,7 @@ export const accountService = {
     const ownedIds = new Set(accounts.map(a => a.id))
 
     for (const id of ids) {
-      if (!ownedIds.has(id)) throw new Error('Conta não encontrada')
+      if (!ownedIds.has(id)) throw NotFound('Conta não encontrada')
     }
   },
 }

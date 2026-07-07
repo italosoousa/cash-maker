@@ -1,11 +1,7 @@
-import { NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
 import { netWorthSnapshotService } from '@/services/net-worth-snapshot.service'
+import { handleRoute, requireUserId, ok } from '@/lib/api'
 
-export async function GET() {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-
-  const data = await netWorthSnapshotService.listHistory(session.user.id)
-  return NextResponse.json({ data })
-}
+export const GET = handleRoute(async () => {
+  const userId = await requireUserId()
+  return ok(await netWorthSnapshotService.listHistory(userId))
+})

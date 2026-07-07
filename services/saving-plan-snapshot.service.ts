@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { savingPlanSnapshotRepository } from '@/repositories/saving-plan-snapshot.repository'
+import { NotFound } from '@/lib/errors'
 
 export interface SavingPlanSnapshotData {
   month:   number
@@ -23,7 +24,7 @@ export function monthYearBRT(now: Date): { month: number; year: number } {
 export const savingPlanSnapshotService = {
   async listHistory(userId: string, savingPlanId: string): Promise<SavingPlanSnapshotData[]> {
     const plan = await prisma.savingPlan.findFirst({ where: { id: savingPlanId, userId } })
-    if (!plan) throw new Error('Plano não encontrado')
+    if (!plan) throw NotFound('Plano não encontrado')
 
     const snapshots = await savingPlanSnapshotRepository.findHistory(savingPlanId)
     return snapshots.map(toData)

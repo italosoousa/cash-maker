@@ -1,13 +1,11 @@
-import { NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
 import { dashboardService, type DashboardPeriod, type DashboardView } from '@/services/dashboard.service'
+import { handleRoute, requireUserId, ok } from '@/lib/api'
 
 const VALID_PERIODS: DashboardPeriod[] = ['today', 'week', 'month', 'year', 'custom']
 const VALID_VIEWS:   DashboardView[]   = ['all', 'fatura', 'extrato']
 
-export async function GET(request: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+export const GET = handleRoute(async (request: Request) => {
+  const userId = await requireUserId()
 
   const { searchParams } = new URL(request.url)
 
@@ -30,8 +28,6 @@ export async function GET(request: Request) {
   const fromDate   = period === 'custom' && rawFrom && ISO_DATE.test(rawFrom) ? rawFrom : undefined
   const toDate     = period === 'custom' && rawTo   && ISO_DATE.test(rawTo)   ? rawTo   : undefined
 
-  const userId = session.user.id
-
   const [summary, categoryBreakdown, monthlyEvolution, recentTransactions] = await Promise.all([
     dashboardService.getSummary(userId, period, view, customDate, fromDate, toDate),
     dashboardService.getCategoryBreakdown(userId, period, view, customDate, fromDate, toDate),
@@ -39,7 +35,5 @@ export async function GET(request: Request) {
     dashboardService.getRecentTransactions(userId, view),
   ])
 
-  return NextResponse.json({
-    data: { summary, categoryBreakdown, monthlyEvolution, recentTransactions },
-  })
-}
+  return ok({ summary, categoryBreakdown, monthlyEvolution, recentTransactions })
+})

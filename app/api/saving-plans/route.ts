@@ -1,7 +1,6 @@
-import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { auth } from '@/lib/auth'
 import { savingPlanService } from '@/services/saving-plan.service'
+import { handleRoute, requireUserId, parseBody, ok } from '@/lib/api'
 
 const createSchema = z.object({
   name:          z.string().min(1).max(80),
@@ -13,37 +12,17 @@ const createSchema = z.object({
   notes:         z.string().max(500).nullable().optional(),
 })
 
-export async function GET() {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+export const GET = handleRoute(async () => {
+  const userId = await requireUserId()
+  const [plans, summary] = await Promise.all([
+    savingPlanService.list(userId),
+    savingPlanService.getSummary(userId),
+  ])
+  return ok({ plans, summary })
+})
 
-  try {
-    const [plans, summary] = await Promise.all([
-      savingPlanService.list(session.user.id),
-      savingPlanService.getSummary(session.user.id),
-    ])
-    return NextResponse.json({ data: { plans, summary } })
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Erro interno'
-    console.error('[GET /api/saving-plans]', e)
-    return NextResponse.json({ error: msg }, { status: 500 })
-  }
-}
-
-export async function POST(request: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-
-  const body   = await request.json()
-  const parsed = createSchema.safeParse(body)
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
-
-  try {
-    const plan = await savingPlanService.create(session.user.id, parsed.data)
-    return NextResponse.json({ data: plan }, { status: 201 })
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Erro interno'
-    console.error('[POST /api/saving-plans]', e)
-    return NextResponse.json({ error: msg }, { status: 500 })
-  }
-}
+export const POST = handleRoute(async (request: Request) => {
+  const userId = await requireUserId()
+  const data = await parseBody(request, createSchema)
+  return ok(await savingPlanService.create(userId, data), 201)
+})

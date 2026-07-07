@@ -3,6 +3,7 @@ import { fixedExpenseRepository }    from '@/repositories/fixed-expense.reposito
 import { categoryRepository }        from '@/repositories/category.repository'
 import type { FixedExpenseInput, UpdateFixedExpenseInput } from '@/lib/validations/fixed-expense'
 import type { Frequency } from '@prisma/client'
+import { NotFound }                from '@/lib/errors'
 
 // ── nextDueDate helpers ───────────────────────────────────────────────────────
 
@@ -80,7 +81,7 @@ export const fixedExpenseService = {
 
   async update(userId: string, id: string, data: UpdateFixedExpenseInput) {
     const existing = await fixedExpenseRepository.findById(id, userId)
-    if (!existing) throw new Error('Gasto fixo não encontrado')
+    if (!existing) throw NotFound('Gasto fixo não encontrado')
 
     // RN05 — se alterar startDate, recalcula nextDueDate
     const patch: UpdateFixedExpenseInput & { nextDueDate?: Date } = { ...data }
@@ -93,13 +94,13 @@ export const fixedExpenseService = {
 
   async toggleActive(userId: string, id: string) {
     const existing = await fixedExpenseRepository.findById(id, userId)
-    if (!existing) throw new Error('Gasto fixo não encontrado')
+    if (!existing) throw NotFound('Gasto fixo não encontrado')
     return fixedExpenseRepository.update(id, userId, { isActive: !existing.isActive })
   },
 
   async delete(userId: string, id: string) {
     const existing = await fixedExpenseRepository.findById(id, userId)
-    if (!existing) throw new Error('Gasto fixo não encontrado')
+    if (!existing) throw NotFound('Gasto fixo não encontrado')
     return fixedExpenseRepository.delete(id, userId)
   },
 
@@ -157,7 +158,8 @@ export const fixedExpenseService = {
         processed++
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err)
-        errors.push(`[${fe.id}] ${fe.name}: ${msg}`)
+        // Não logar fe.name (nome do gasto = dado financeiro do usuário) — só o id.
+        errors.push(`[${fe.id}] ${msg}`)
       }
     }
 

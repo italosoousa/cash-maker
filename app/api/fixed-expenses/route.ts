@@ -1,31 +1,14 @@
-import { NextResponse }            from 'next/server'
-import { auth }                    from '@/lib/auth'
-import { fixedExpenseSchema }      from '@/lib/validations/fixed-expense'
-import { fixedExpenseService }     from '@/services/fixed-expense.service'
+import { fixedExpenseSchema } from '@/lib/validations/fixed-expense'
+import { fixedExpenseService } from '@/services/fixed-expense.service'
+import { handleRoute, requireUserId, parseBody, ok } from '@/lib/api'
 
-export async function GET() {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+export const GET = handleRoute(async () => {
+  const userId = await requireUserId()
+  return ok(await fixedExpenseService.getAll(userId))
+})
 
-  const items = await fixedExpenseService.getAll(session.user.id)
-  return NextResponse.json({ data: items })
-}
-
-export async function POST(request: Request) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-
-  const body   = await request.json()
-  const parsed = fixedExpenseSchema.safeParse(body)
-  if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.errors[0].message }, { status: 400 })
-  }
-
-  try {
-    const fe = await fixedExpenseService.create(session.user.id, parsed.data)
-    return NextResponse.json({ data: fe }, { status: 201 })
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Erro interno'
-    return NextResponse.json({ error: message }, { status: 500 })
-  }
-}
+export const POST = handleRoute(async (request: Request) => {
+  const userId = await requireUserId()
+  const data = await parseBody(request, fixedExpenseSchema)
+  return ok(await fixedExpenseService.create(userId, data), 201)
+})

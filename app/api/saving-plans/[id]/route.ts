@@ -1,7 +1,8 @@
-import { NextResponse } from 'next/server'
 import { z } from 'zod'
-import { auth } from '@/lib/auth'
 import { savingPlanService } from '@/services/saving-plan.service'
+import { handleRoute, requireUserId, parseBody, ok } from '@/lib/api'
+
+type Params = { params: Promise<{ id: string }> }
 
 const updateSchema = z.object({
   name:          z.string().min(1).max(80).optional(),
@@ -13,34 +14,16 @@ const updateSchema = z.object({
   notes:         z.string().max(500).nullable().optional(),
 })
 
-export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-
+export const PATCH = handleRoute(async (request: Request, { params }: Params) => {
+  const userId = await requireUserId()
   const { id } = await params
-  const body   = await request.json()
-  const parsed = updateSchema.safeParse(body)
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
+  const data = await parseBody(request, updateSchema)
+  return ok(await savingPlanService.update(userId, id, data))
+})
 
-  try {
-    const plan = await savingPlanService.update(session.user.id, id, parsed.data)
-    return NextResponse.json({ data: plan })
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Erro ao atualizar'
-    return NextResponse.json({ error: msg }, { status: 404 })
-  }
-}
-
-export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
-
+export const DELETE = handleRoute(async (_: Request, { params }: Params) => {
+  const userId = await requireUserId()
   const { id } = await params
-  try {
-    await savingPlanService.delete(session.user.id, id)
-    return NextResponse.json({ data: { ok: true } })
-  } catch (e: unknown) {
-    const msg = e instanceof Error ? e.message : 'Erro ao excluir'
-    return NextResponse.json({ error: msg }, { status: 404 })
-  }
-}
+  await savingPlanService.delete(userId, id)
+  return ok({ ok: true })
+})

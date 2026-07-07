@@ -1,33 +1,34 @@
 # API Route Handlers
 
-Route handlers in `app/api/`. Every handler follows the same structure.
+Route handlers in `app/api/`. Every handler follows the same structure, using the
+helpers in [`lib/api.ts`](../../lib/api.ts) so auth e tratamento de erro ficam
+centralizados (sem `try/catch` repetido).
 
 ## Pattern
 ```ts
-export async function GET(request: Request) {
-  // 1. Auth check — always first
-  const session = await auth()
-  if (!session?.user?.id) return NextResponse.json({ error: 'Não autorizado' }, { status: 401 })
+import { handleRoute, requireUserId, parseBody, ok } from '@/lib/api'
 
-  // 2. Parse and validate input with Zod
-  const body = await request.json()
-  const parsed = schema.safeParse(body)
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.flatten() }, { status: 400 })
+export const GET = handleRoute(async (request: Request) => {
+  const userId = await requireUserId()               // 401 se não autenticado
+  return ok(await myService.getAll(userId))          // { data: T }
+})
 
-  // 3. Call service (never Prisma directly)
-  const result = await myService.doSomething(session.user.id, parsed.data)
-
-  // 4. Return response
-  return NextResponse.json({ data: result }, { status: 200 })
-}
+export const POST = handleRoute(async (request: Request) => {
+  const userId = await requireUserId()
+  const data = await parseBody(request, schema)       // 400 se inválido
+  return ok(await myService.create(userId, data), 201)
+})
 ```
+
+`handleRoute` captura os erros: `ZodError`/`ApiError(400)` → 400, `ApiError` →
+seu status, qualquer outro → 500 (+ Sentry, sem vazar a mensagem interna).
 
 ## Rules
 - **Never** query Prisma directly in route handlers
-- **Always** validate `session.user.id` exists before any data operation
-- **Always** validate request body with Zod before passing to services
-- Use `try/catch` and return appropriate HTTP status codes
-- `userId` comes **only** from session — never trust request body
+- **Always** use `requireUserId()` — nunca leia `userId` do body (RN03)
+- **Always** valide input com Zod (`parseBody` para body; `schema.safeParse` para query params — nunca `.parse`, que lança e vira 500)
+- **Não** escreva `try/catch` no handler — deixe o `handleRoute` tratar
+- Erros de negócio com status próprio: lance `ApiError`/`NotFound`/`Unprocessable` no **service**, não no handler
 
 ## Response shape convention
 ```ts
@@ -36,5 +37,4 @@ export async function GET(request: Request) {
 
 // Error
 { error: string }
-{ error: ZodFlattenedError }
 ```

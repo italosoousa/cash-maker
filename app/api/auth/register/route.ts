@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
 import { registerSchema } from '@/lib/validations/auth'
+import { rateLimit } from '@/lib/rate-limit'
 
 const DEFAULT_CATEGORIES = [
   { name: 'Alimentação', icon: 'utensils',   color: '#52B788' },
@@ -15,6 +16,15 @@ const DEFAULT_CATEGORIES = [
 
 export async function POST(request: Request) {
   try {
+    const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown'
+    const { success } = await rateLimit(`register:${ip}`, { limit: 5, windowMs: 60_000 })
+    if (!success) {
+      return NextResponse.json(
+        { error: 'Muitas tentativas. Aguarde um momento.' },
+        { status: 429 },
+      )
+    }
+
     const body = await request.json()
     const parsed = registerSchema.safeParse(body)
 
